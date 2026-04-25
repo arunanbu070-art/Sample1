@@ -7,4 +7,5 @@ print("Let's explore Python together.")
 print("After 1st commit")   
 print("Changed from Git hub repo")
 print("Changed 2nd time from Git hub repo")
+print("Changed from local repo")
 # This is a simple Python program that prints three lines of text to the console.
