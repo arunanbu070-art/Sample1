@@ -22,10 +22,14 @@ computed from that dataset or from models trained on it, and every estimate is l
 | **Signal Simulation** (tab on Congestion Analysis) | Clearly labelled **simulation**: Webster optimum-cycle signal timing vs a fixed pre-timed plan, driven by TRIP.AI's predicted volume (or a what-if volume), with a 1-second Poisson queue simulation, queue-length and delay charts. Not connected to any hardware. |
 | **Model Analytics** | Real evaluation report: train/test sizes, MAE/RMSE/R², model comparison incl. a naive baseline, actual-vs-predicted scatter, permutation feature importance, classifier accuracy/precision/recall/F1 and confusion matrix, end-to-end chained accuracy, retrain button. |
 | **Dataset Explorer** | Paginated, sortable table with search and filters (area, road, weather, roadwork, congestion, dates), CSV download of the filtered rows, distributions, summary statistics, column types, missing values and the pipeline's data-quality log. |
-| **About TRIP.AI** | Architecture, data sources, methods and limitations. |
+| **Settings** | Theme (dark / light / system), map style, reduced motion, sidebar mode, backend API URL with a connection test, live service status. Saved per browser; there are no user accounts. |
+| **About TRIP.AI** | Architecture, data sources, methods and limitations (linked from Settings, the footer and ⌘K search). |
 
-Branding: TRIP.ai logo (navigation arrow over a dotted route) in a dark navy / teal smart-city theme,
-modelled on the supplied dashboard design reference.
+**Design system.** Dark-first UI on layered midnight surfaces with an electric-cyan primary and violet secondary
+accent, Geist / Geist Mono type, and a light theme. The TRIP.AI mark is a route leaving an origin node and arriving at a
+location pin. The shell has a collapsible sidebar, breadcrumbs, ⌘K / Ctrl+K search over pages, areas and roads, and a
+status menu fed by the backend's `/health` endpoint. Animations respect the OS reduced-motion setting (and the Settings
+override). Tagline: *Navigate smarter. Move better.*
 
 ---
 

@@ -34,9 +34,12 @@ function Analysis() {
       {loading && !data && <Loading label="Analysing congestion…" />}
       {data && o && (
         <>
-          <div className="help">{data.rule}. Historical analysis only – TRIP.AI does not detect live congestion.</div>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <div className="help">{data.rule}. Historical analysis only: TRIP.AI does not detect live congestion.</div>
+            <span className="badge muted">{fmt(o.records)} records analysed</span>
+          </div>
           <div className="grid g4">
-            <Stat label="Records analysed" value={fmt(o.records)} />
+            <Stat label="Avg speed" value={fmt(o.avg_speed, 1)} unit="km/h" />
             <Stat label="Avg congestion level" value={fmt(o.avg_congestion, 1)} unit="/100" accent />
             <Stat label="Avg capacity utilisation" value={fmt(o.avg_capacity_utilization, 1)} unit="%" />
             <Stat label="High-congestion days" value={`${((o.congestion_distribution.High / tot) * 100).toFixed(1)}%`} hint={`${fmt(o.congestion_distribution.High)} of ${fmt(tot)} records`} />
@@ -81,9 +84,9 @@ function Analysis() {
                 {data.tiers[c].length === 0 ? <div className="empty">None with these filters.</div> : (
                   <div className="stack" style={{ gap: 8 }}>
                     {data.tiers[c].map((r) => (
-                      <div key={r.road} className="row" style={{ justifyContent: 'space-between', padding: '8px 10px', borderRadius: 10, background: 'var(--bg-2)', border: '1px solid var(--line)' }}>
+                      <div key={r.road} className="row" style={{ justifyContent: 'space-between', padding: '9px 11px', borderRadius: 10, background: 'var(--surface-2)', border: '1px solid var(--border)', flexWrap: 'nowrap' }}>
                         <div><strong>{r.road}</strong><div className="help">{r.area} · {fmt(r.records)} records</div></div>
-                        <div style={{ textAlign: 'right' }}><div className="mono" style={{ color: catColor(c), fontWeight: 700 }}>{fmt(r.congestion_level, 1)}</div><div className="help">{fmt(r.capacity_utilization, 0)}% cap.</div></div>
+                        <div style={{ textAlign: 'right' }}><div className="num-tab" style={{ color: catColor(c), fontWeight: 600, fontSize: 15 }}>{fmt(r.congestion_level, 1)}</div><div className="help">{fmt(r.capacity_utilization, 0)}% cap.</div></div>
                       </div>
                     ))}
                   </div>
@@ -125,7 +128,7 @@ function Analysis() {
                 <thead><tr><th>Road</th>{data.road_month_heatmap.months.map((m) => <th key={m} className="num">{m}</th>)}</tr></thead>
                 <tbody>{data.road_month_heatmap.rows.map((r) => (
                   <tr key={r.road}><td>{r.road}</td>{r.values.map((v, i) => (
-                    <td key={i} className="num" style={{ background: v === null ? undefined : `${congestionColor(v)}${Math.round(20 + (v / 100) * 50).toString(16)}`, color: '#fff' }}>{v === null ? '—' : v.toFixed(0)}</td>
+                    <td key={i} className="num" style={{ background: v === null ? undefined : `${congestionColor(v)}${Math.round(20 + (v / 100) * 50).toString(16)}`, color: 'var(--text)' }}>{v === null ? '—' : v.toFixed(0)}</td>
                   ))}</tr>
                 ))}</tbody>
               </table>
@@ -166,7 +169,7 @@ export default function Congestion() {
     <>
       <div className="tabs" role="tablist">
         <button className={tab === 'analysis' ? 'on' : ''} onClick={() => setTab('analysis')} role="tab"><GaugeIcon size={15} />Congestion analysis</button>
-        <button className={tab === 'signals' ? 'on' : ''} onClick={() => setTab('signals')} role="tab"><TrafficCone size={15} />Signal simulation <span className="badge warn">demo</span></button>
+        <button className={tab === 'signals' ? 'on' : ''} onClick={() => setTab('signals')} role="tab"><TrafficCone size={15} />Signal simulation <span className="badge warn">simulation</span></button>
       </div>
       {tab === 'analysis' ? <Analysis /> : <SignalSimulation />}
     </>

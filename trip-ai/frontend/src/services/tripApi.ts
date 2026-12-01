@@ -1,4 +1,4 @@
-import { apiClient, API_BASE_URL } from '../api/client';
+import { apiClient, getApiBaseUrl } from '../api/client';
 import type {
   DashboardData, DatasetInfo, GraphStatus, LocationsResponse, ModelReport, Options, Prediction, RecordsPage,
   RoutePlan, SignalSim,
@@ -17,7 +17,7 @@ export const api = {
   distribution: (column: string, f: Filters = {}) =>
     apiClient.get<{ column: string; label: string; count: number; bins: { from: number; to: number; count: number }[] }>(
       '/dataset/distribution', { params: { column, ...clean(f) } }).then((r) => r.data),
-  downloadUrl: (f: Filters) => `${API_BASE_URL}/dataset/download?${new URLSearchParams(clean(f) as Record<string, string>)}`,
+  downloadUrl: (f: Filters) => `${getApiBaseUrl()}/dataset/download?${new URLSearchParams(clean(f) as Record<string, string>)}`,
   dashboard: (f: Filters = {}) => apiClient.get<DashboardData>('/analytics/dashboard', { params: clean(f) }).then((r) => r.data),
   congestion: (f: Filters = {}) => apiClient.get('/analytics/congestion', { params: clean(f) }).then((r) => r.data),
   trends: (granularity: string, f: Filters = {}) =>

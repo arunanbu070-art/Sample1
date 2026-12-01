@@ -21,7 +21,7 @@ function ConfusionMatrix({ labels, m }: { labels: string[]; m: number[][] }) {
       {m.map((row, i) => [
         <div key={`h${i}`} className="h">{labels[i]}</div>,
         ...row.map((v, j) => (
-          <div key={`${i}-${j}`} className="c" style={{ background: i === j ? `rgba(16,185,129,${0.12 + 0.6 * v / max})` : `rgba(244,63,94,${0.05 + 0.5 * v / max})` }}>
+          <div key={`${i}-${j}`} className="c" style={{ background: i === j ? `rgba(52,211,153,${0.12 + 0.6 * v / max})` : `rgba(248,113,113,${0.05 + 0.5 * v / max})` }}>
             <div style={{ fontWeight: 700 }}>{v}</div><div style={{ fontSize: 10, color: 'var(--text-2)' }}>{rowsum[i] ? ((v / rowsum[i]) * 100).toFixed(0) : 0}%</div>
           </div>
         )),
@@ -57,7 +57,7 @@ function TaskPanel({ task, report }: { task: RegTask; report: ModelReport }) {
             <table className="tbl">
               <thead><tr><th>Model</th><th className="num">MAE</th><th className="num">RMSE</th><th className="num">R²</th></tr></thead>
               <tbody>{cmp.map((r) => (
-                <tr key={r.name} style={{ background: r.name === task.selected_model ? 'rgba(45,212,191,.06)' : undefined }}>
+                <tr key={r.name} style={{ background: r.name === task.selected_model ? 'rgba(34,211,238,.06)' : undefined }}>
                   <td>{r.name}{r.name === task.selected_model && <span className="badge" style={{ marginLeft: 6 }}>selected</span>}</td>
                   <td className="num">{fmt(r.mae, dec)}</td><td className="num">{fmt(r.rmse, dec)}</td><td className="num">{fmt(r.r2, 3)}</td></tr>
               ))}</tbody>
@@ -70,8 +70,8 @@ function TaskPanel({ task, report }: { task: RegTask; report: ModelReport }) {
                 <XAxis dataKey="name" {...axis} tickFormatter={(s: string) => s.replace(' Regressor', '').replace('Baseline: ', '')} />
                 <YAxis {...axis} domain={[Math.min(0, ...cmp.map((c) => c.r2)), 1]} />
                 <Tooltip {...tooltip} formatter={(v) => [fmt(Number(v), 3), 'R²']} />
-                <ReferenceLine y={0} stroke="#71829b" />
-                <Bar dataKey="r2" name="R²" radius={[6, 6, 0, 0]}>{cmp.map((c, i) => <Cell key={c.name} fill={c.name.startsWith('Baseline') ? '#71829b' : ['#2dd4bf', '#a78bfa'][i % 2]} />)}</Bar>
+                <ReferenceLine y={0} stroke="var(--text-3)" />
+                <Bar dataKey="r2" name="R²" radius={[6, 6, 0, 0]}>{cmp.map((c, i) => <Cell key={c.name} fill={c.name.startsWith('Baseline') ? '#8391a7' : ['#22d3ee', '#a78bfa'][i % 2]} />)}</Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -85,8 +85,8 @@ function TaskPanel({ task, report }: { task: RegTask; report: ModelReport }) {
                 <YAxis type="number" dataKey="predicted" name="Predicted" {...axis} domain={[lo, hi]} tickFormatter={compact} />
                 <ZAxis range={[18, 18]} />
                 <Tooltip {...tooltip} formatter={(v) => fmt(Number(v), dec)} />
-                <ReferenceLine segment={[{ x: lo, y: lo }, { x: hi, y: hi }]} stroke="#f59e0b" strokeDasharray="5 4" />
-                <Scatter data={m.actual_vs_predicted} fill="#2dd4bf" fillOpacity={0.55} />
+                <ReferenceLine segment={[{ x: lo, y: lo }, { x: hi, y: hi }]} stroke="#fbbf24" strokeDasharray="5 4" />
+                <Scatter data={m.actual_vs_predicted} fill="#22d3ee" fillOpacity={0.55} />
               </ScatterChart>
             </ResponsiveContainer>
           </div>
@@ -102,7 +102,7 @@ function TaskPanel({ task, report }: { task: RegTask; report: ModelReport }) {
                 <XAxis type="number" {...axis} tickFormatter={(v: number) => (Math.abs(v) >= 1000 ? compact(v) : v.toFixed(2))} />
                 <YAxis type="category" dataKey="feature" {...axis} width={120} interval={0} />
                 <Tooltip {...tooltip} formatter={(v) => [fmt(Number(v), 3), 'Importance']} labelFormatter={(l) => `${l}: ${report.feature_descriptions[l as string] ?? ''}`} />
-                <Bar dataKey="importance" fill="#22d3ee" radius={[0, 6, 6, 0]}><ErrorBar dataKey="std" width={4} stroke="#71829b" direction="x" /></Bar>
+                <Bar dataKey="importance" fill="#22d3ee" radius={[0, 6, 6, 0]}><ErrorBar dataKey="std" width={4} stroke="#8391a7" direction="x" /></Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -129,12 +129,13 @@ export default function ModelAnalytics() {
   return (
     <>
       <div className="hero fade-in">
-        <span className="badge" style={{ marginBottom: 10 }}><CheckCircle2 size={12} />All numbers computed by ml_service/train_model.py · trained {data.trained_at.replace('T', ' ').replace('Z', ' UTC')}</span>
-        <h2>Model Analytics</h2>
+        <span className="eyebrow"><CheckCircle2 size={12} />Measured, not claimed · trained {data.trained_at.replace('T', ' ').replace('Z', ' UTC')}</span>
+        <h2 style={{ marginTop: 8 }}>How well do TRIP.AI's models work?</h2>
         <p>Chronological evaluation: models were trained on {data.split.train_date_range[0]} → {data.split.train_date_range[1]} and tested on
           the unseen period {data.split.test_date_range[0]} → {data.split.test_date_range[1]}. Model choice used a validation window inside the training period only.</p>
         <div className="row" style={{ marginTop: 14 }}>
           <button className="btn sm" onClick={retrain}><RefreshCw size={13} />Retrain models</button>
+          <span className="help">All numbers come from ml_service/train_model.py.</span>
           {trainMsg && <span className="help">{trainMsg}</span>}
         </div>
       </div>
@@ -144,6 +145,36 @@ export default function ModelAnalytics() {
         <Stat icon={<Database size={13} />} label="Test rows" value={fmt(data.split.test_rows)} hint={`from ${data.split.test_cutoff_date}`} />
         <Stat icon={<FlaskConical size={13} />} label="Training time" value={fmt(data.training_seconds, 1)} unit="s" />
       </div>
+      <Card title="Model performance summary" icon={<CheckCircle2 size={15} />} sub="Held-out test period · every value read from evaluation_report.json">
+        <div className="table-wrap">
+          <table className="tbl">
+            <thead><tr><th>Stage</th><th>Task</th><th>Selected model</th><th className="num">MAE</th><th className="num">RMSE</th><th className="num">R²</th><th className="num">Baseline R²</th><th>Verdict</th></tr></thead>
+            <tbody>
+              {TASK_ORDER.filter((k) => data.regression[k]).map((k) => {
+                const t = data.regression[k];
+                const m = t.models[t.selected_model];
+                const d = t.unit === 'vehicles/day' ? 0 : 2;
+                const beats = m.r2 - t.baseline_road_mean.r2 > 0.02;
+                return (
+                  <tr key={k} className="clickable" onClick={() => setTask(k)}>
+                    <td><span className="badge muted">{t.stage}</span></td><td><strong>{t.title}</strong><div className="help">{t.unit}</div></td><td>{t.selected_model}</td>
+                    <td className="num">{fmt(m.mae, d)}</td><td className="num">{fmt(m.rmse, d)}</td><td className="num">{fmt(m.r2, 3)}</td><td className="num">{fmt(t.baseline_road_mean.r2, 3)}</td>
+                    <td>{beats ? <span className="badge cat-Low" style={{ color: 'var(--success)' }}>beats road-mean baseline</span> : <span className="badge warn">no better than baseline</span>}</td>
+                  </tr>
+                );
+              })}
+              <tr className="clickable" onClick={() => setTask('clf')}>
+                <td><span className="badge muted">2</span></td><td><strong>Congestion category</strong><div className="help">classification</div></td><td>{clf.model}</td>
+                <td colSpan={2} className="num">accuracy {(clf.accuracy * 100).toFixed(1)}% · F1 {(clf.f1_macro * 100).toFixed(1)}%</td><td className="num">—</td>
+                <td className="num">{(clf.baseline_majority_class.accuracy * 100).toFixed(1)}% acc.</td>
+                <td>{clf.accuracy - clf.baseline_majority_class.accuracy > 0.02 ? <span className="badge cat-Low" style={{ color: 'var(--success)' }}>beats majority baseline</span> : <span className="badge warn">no better than baseline</span>}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="help" style={{ marginTop: 8 }}>Baseline = each road's historical mean (regression) or always predicting the most common class (classification). Click a row for details.</div>
+      </Card>
+
       <Notice>
         <strong>Honest reading of the results.</strong> Forecasting a future day's volume from calendar, weather and history barely beats simply using each road's
         historical mean (R² {fmt(data.regression.volume_forecast.models[data.regression.volume_forecast.selected_model].r2, 2)} vs {fmt(data.regression.volume_forecast.baseline_road_mean.r2, 2)}):

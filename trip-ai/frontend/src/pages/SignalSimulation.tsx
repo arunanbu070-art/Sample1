@@ -21,7 +21,7 @@ function Junction({ sim }: { sim: SignalSim }) {
   const lbl = (x: number, y: number, a: string, green: number, anchor: 'start' | 'middle' | 'end' = 'middle') => (
     <g>
       <text x={x} y={y} fill="#e6edf6" fontSize="12" fontWeight="700" textAnchor={anchor}>{a}</text>
-      <text x={x} y={y + 15} fill="#2dd4bf" fontSize="11" fontFamily="JetBrains Mono" textAnchor={anchor}>G {green.toFixed(0)}s</text>
+      <text x={x} y={y + 15} fill="#22d3ee" fontSize="11" fontFamily="JetBrains Mono" textAnchor={anchor}>G {green.toFixed(0)}s</text>
       <text x={x} y={y + 29} fill="#71829b" fontSize="10.5" fontFamily="JetBrains Mono" textAnchor={anchor}>{fmt(flows[a])} veh/h</text>
     </g>
   );
@@ -30,13 +30,13 @@ function Junction({ sim }: { sim: SignalSim }) {
       <rect x="0" y="0" width="360" height="300" rx="12" fill="#0a121e" />
       <rect x="150" y="0" width="60" height="300" fill="#1a2536" />
       <rect x="0" y="120" width="360" height="60" fill="#1a2536" />
-      <line x1="180" y1="0" x2="180" y2="120" stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="6 6" />
-      <line x1="180" y1="180" x2="180" y2="300" stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="6 6" />
-      <line x1="0" y1="150" x2="150" y2="150" stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="6 6" />
-      <line x1="210" y1="150" x2="360" y2="150" stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="6 6" />
+      <line x1="180" y1="0" x2="180" y2="120" stroke="#fbbf24" strokeWidth="1.5" strokeDasharray="6 6" />
+      <line x1="180" y1="180" x2="180" y2="300" stroke="#fbbf24" strokeWidth="1.5" strokeDasharray="6 6" />
+      <line x1="0" y1="150" x2="150" y2="150" stroke="#fbbf24" strokeWidth="1.5" strokeDasharray="6 6" />
+      <line x1="210" y1="150" x2="360" y2="150" stroke="#fbbf24" strokeWidth="1.5" strokeDasharray="6 6" />
       <rect x="150" y="120" width="60" height="60" fill="#121c2b" stroke="#2a3a52" />
-      {[[140, 96], [214, 186]].map(([x, y], i) => <g key={i}><rect x={x} y={y} width="12" height="22" rx="3" fill="#0b0f16" stroke="#2a3a52" /><circle cx={x + 6} cy={y + 6} r="3.5" fill={i === 0 ? '#10b981' : '#10b981'} /><circle cx={x + 6} cy={y + 16} r="3.5" fill="#3a1820" /></g>)}
-      {[[214, 96], [140, 186]].map(([x, y], i) => <g key={'r' + i}><rect x={x} y={y} width="12" height="22" rx="3" fill="#0b0f16" stroke="#2a3a52" /><circle cx={x + 6} cy={y + 6} r="3.5" fill="#0d3326" /><circle cx={x + 6} cy={y + 16} r="3.5" fill="#f43f5e" /></g>)}
+      {[[140, 96], [214, 186]].map(([x, y], i) => <g key={i}><rect x={x} y={y} width="12" height="22" rx="3" fill="#0b0f16" stroke="#2a3a52" /><circle cx={x + 6} cy={y + 6} r="3.5" fill={i === 0 ? '#34d399' : '#34d399'} /><circle cx={x + 6} cy={y + 16} r="3.5" fill="#3a1820" /></g>)}
+      {[[214, 96], [140, 186]].map(([x, y], i) => <g key={'r' + i}><rect x={x} y={y} width="12" height="22" rx="3" fill="#0b0f16" stroke="#2a3a52" /><circle cx={x + 6} cy={y + 6} r="3.5" fill="#0d3326" /><circle cx={x + 6} cy={y + 16} r="3.5" fill="#f87171" /></g>)}
       {lbl(250, 30, 'North', ns, 'start')}
       {lbl(110, 230, 'South', ns, 'end')}
       {lbl(290, 205, 'East', ew)}
@@ -137,8 +137,8 @@ export default function SignalSimulation() {
                       <YAxis {...axis} />
                       <Tooltip {...tooltip} labelFormatter={(l) => `t = ${l}s`} formatter={(v, n) => [fmt(Number(v), 1), n]} />
                       <Legend />
-                      <Line dataKey="adaptive" name="Adaptive (Webster)" stroke="#10b981" dot={false} strokeWidth={2} />
-                      <Line dataKey="pretimed" name="Pre-timed" stroke="#f43f5e" dot={false} strokeWidth={2} strokeDasharray="5 4" />
+                      <Line dataKey="adaptive" name="Adaptive (Webster)" stroke="#34d399" dot={false} strokeWidth={2} />
+                      <Line dataKey="pretimed" name="Pre-timed" stroke="#f87171" dot={false} strokeWidth={2} strokeDasharray="5 4" />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -152,8 +152,8 @@ export default function SignalSimulation() {
                       <YAxis {...axis} />
                       <Tooltip {...tooltip} />
                       <Legend />
-                      <Bar dataKey="Pre-timed" fill="#f43f5e" radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="Adaptive" fill="#10b981" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="Pre-timed" fill="#f87171" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="Adaptive" fill="#34d399" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

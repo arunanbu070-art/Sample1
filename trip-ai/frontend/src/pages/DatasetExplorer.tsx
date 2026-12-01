@@ -58,7 +58,7 @@ export default function DatasetExplorer() {
           <select className="input" style={{ width: 'auto', minHeight: 32, padding: '4px 30px 4px 10px' }} value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }} aria-label="Rows per page">
             {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
           </select>
-          <a className="btn sm primary" href={api.downloadUrl(f)} download><Download size={13} />Download CSV</a>
+          <a className="btn sm primary" href={api.downloadUrl(f)} download><Download size={13} />Download filtered CSV</a>
         </>}>
         {recs.error && <ErrorState message={recs.error} onRetry={recs.reload} />}
         <div className="table-wrap" style={{ maxHeight: 560, opacity: recs.loading ? 0.6 : 1 }}>
@@ -70,7 +70,7 @@ export default function DatasetExplorer() {
             <tbody>
               {recs.data?.records.map((r, i) => (
                 <tr key={i}>{COLS.map((c) => (
-                  <td key={c.key} className={c.num ? 'num' : ''}>
+                  <td key={c.key} className={c.num ? 'num' : ''} style={c.key === 'road' ? { color: 'var(--text)' } : undefined}>
                     {c.key === 'congestion_category' ? <CatBadge c={r[c.key] as string} /> : c.num ? fmt(r[c.key] as number, c.d ?? 0) : String(r[c.key] ?? '—')}
                   </td>))}</tr>
               ))}
@@ -101,7 +101,7 @@ export default function DatasetExplorer() {
                 <XAxis dataKey="mid" {...axis} tickFormatter={(v: number) => (Math.abs(v) >= 1000 ? compact(v) : v.toFixed(1))} />
                 <YAxis {...axis} />
                 <Tooltip {...tooltip} labelFormatter={(_l, p) => { const b = p?.[0]?.payload; return b ? `${fmt(b.from, 2)} – ${fmt(b.to, 2)}` : ''; }} formatter={(v) => [fmt(Number(v)), 'Records']} />
-                <Bar dataKey="count" fill="#2dd4bf" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" fill="#22d3ee" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -120,12 +120,12 @@ export default function DatasetExplorer() {
 
       {info.data && (
         <div className="grid g-3-2">
-          <Card title="Dataset information" icon={<Database size={15} />} sub={info.data.source.description}>
+          <Card title="Columns and missing values" icon={<Database size={15} />} sub={info.data.source.description}>
             <div className="table-wrap" style={{ maxHeight: 420 }}>
               <table className="tbl">
                 <thead><tr><th>Column</th><th>Type</th><th className="num">Missing</th><th className="num">Unique</th><th>Origin</th></tr></thead>
                 <tbody>{info.data.columns.map((c) => (
-                  <tr key={c.name}><td>{c.label}<div className="help mono">{c.name}</div></td><td className="mono">{c.dtype}</td><td className="num">{c.missing}</td><td className="num">{fmt(c.unique)}</td>
+                  <tr key={c.name}><td>{c.label}<div className="help mono">{c.name}</div></td><td className="mono">{c.dtype}</td><td className="num" style={{ color: c.missing ? 'var(--warning)' : undefined }}>{c.missing}{c.missing ? ` (${((c.missing / info.data!.rows) * 100).toFixed(1)}%)` : ''}</td><td className="num">{fmt(c.unique)}</td>
                     <td>{c.derived ? <span className="badge info">derived</span> : <span className="badge muted">original</span>}</td></tr>
                 ))}</tbody>
               </table>

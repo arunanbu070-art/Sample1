@@ -14,11 +14,12 @@ export function FilterBar({ options, value, onChange, show = ['area', 'road', 'w
     onChange(next);
   };
   const roads = options?.roads.filter((r) => !value.area || r.area === value.area) ?? [];
-  const active = Object.values(value).some(Boolean);
+  const nActive = Object.values(value).filter(Boolean).length;
+  const active = nActive > 0;
   return (
-    <div className="card card-b fade-in" style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-      <div className="row" style={{ color: 'var(--teal-2)', fontWeight: 700, fontSize: 12, alignSelf: 'center' }}>
-        <SlidersHorizontal size={15} />FILTERS
+    <div className="card filterbar fade-in" role="search" aria-label="Filters">
+      <div className="fb-title">
+        <SlidersHorizontal size={14} />Filters{nActive > 0 && <span className="badge fb-count">{nActive}</span>}
       </div>
       {show.includes('q') && (
         <div className="field" style={{ minWidth: 200, flex: 1 }}>
@@ -83,7 +84,7 @@ export function FilterBar({ options, value, onChange, show = ['area', 'road', 'w
           </div>
         </>
       )}
-      <button className="btn sm ghost" disabled={!active} onClick={() => onChange({})}><RotateCcw size={13} />Reset</button>
+      <button className="btn sm ghost" style={{ height: 32 }} disabled={!active} onClick={() => onChange({})}><RotateCcw size={13} />Reset</button>
     </div>
   );
 }
