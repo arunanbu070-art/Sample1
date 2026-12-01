@@ -230,7 +230,14 @@
     {
       "area": "Yeshwanthpur",
       "road": "Yeshwanthpur Circle",
-      "geocoded": false
+      "geocoded": true,
+      "lat": 13.0176937,
+      "lon": 77.5555009,
+      "query": "Yeshwanthpur",
+      "osm": "way/1238794971",
+      "osm_class": "area-fallback",
+      "display_name": "BMTC Depot 8 (Yeshwanthpura), Subedarpalya, Bengaluru West City Corporation, Bengaluru, Bangalore North, Bengaluru Urban, Karnataka, India",
+      "note": "Name not found on OpenStreetMap; placed at the Yeshwanthpur area point (less precise)."
     }
   ]
 }

@@ -145,7 +145,7 @@ def _describe(s: dict, nodes: list[int], edges: list[int], speed, cong, influenc
                          "est_minutes": round(sg["time_h"] * 60, 2),
                          "est_speed_kmh": round(sg["length_m"] / 1000 / max(sg["time_h"], 1e-9), 1),
                          "est_congestion": round(c, 1), "congestion_category": _category(c),
-                         "near_dataset_location": sg["influenced_m"] > 0})
+                         "near_dataset_location": bool(sg["influenced_m"] > 0)})
     geometry = [[float(g.nodes[n, 0]), float(g.nodes[n, 1])] for n in nodes]
     # Dataset locations the route passes within 400 m of, in order of travel
     passes = []
@@ -159,6 +159,7 @@ def _describe(s: dict, nodes: list[int], edges: list[int], speed, cong, influenc
     minutes = float(t_h.sum() * 60)
     avg_c = float((cong[edges] * L[edges]).sum() / max(L[edges].sum(), 1e-9))
     bridged = float(L[[e for e in edges if g.edges[e, 5] == 1]].sum()) if edges else 0.0
+    approx = float(L[[e for e in edges if g.edges[e, 5] == 2]].sum()) if edges else 0.0
     return {
         "strategy": strategy, "label": STRATEGY_LABELS.get(strategy, strategy),
         "distance_km": round(dist_km, 2), "est_duration_min": round(minutes, 1),
@@ -166,6 +167,7 @@ def _describe(s: dict, nodes: list[int], edges: list[int], speed, cong, influenc
         "est_avg_congestion": round(avg_c, 1), "congestion_category": _category(avg_c),
         "share_near_dataset_locations": round(float(L[[e for e in edges if influenced[e]]].sum()) / max(L[edges].sum(), 1e-9), 3),
         "connector_length_m": round(bridged, 1),
+        "approximate_link_length_m": round(approx, 1),
         "segments": out_segs, "road_sequence": [sg["road"] for sg in out_segs],
         "dataset_locations_on_route": [{"road": r, "area": a} for _, r, a in passes],
         "geometry": geometry,

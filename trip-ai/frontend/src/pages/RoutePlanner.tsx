@@ -8,6 +8,13 @@ import { Card, CatBadge, ErrorState, Loading, Notice, Seg } from '../components/
 import { SearchSelect } from '../components/SearchSelect';
 import { BengaluruMap, type MapLine, type MapPoint } from '../components/BengaluruMap';
 import { useRoadOptions } from '../lib/useLocationOptions';
+
+/** Road names in travel order, without connector/link pieces or repeats of the same road. */
+function mainRoads(seq: string[]): string[] {
+  const out: string[] = [];
+  for (const r of seq) if (r !== '(connector)' && r !== '(approximate link)' && out[out.length - 1] !== r) out.push(r);
+  return out;
+}
 import { catColor, fmt } from '../lib/format';
 
 type Strategy = 'fastest' | 'shortest' | 'least_traffic';
@@ -29,7 +36,9 @@ export default function RoutePlanner() {
   const opts = useApi(() => api.options(), []);
   const graph = useApi(() => api.graph(), []);
   const locs = useApi(() => api.locations(), []);
-  const roadOpts = useRoadOptions(opts.data);
+  const baseOpts = useRoadOptions(opts.data);
+  const routable = useMemo(() => new Map((graph.data?.locations ?? []).map((l) => [l.road, l.routable])), [graph.data]);
+  const roadOpts = useMemo(() => baseOpts.map((o) => ({ ...o, meta: graph.data?.available && !routable.get(o.value) ? 'not on road graph' : undefined })), [baseOpts, routable, graph.data]);
   const [start, setStart] = useState('ITPL Main Road');
   const [end, setEnd] = useState('Silk Board Junction');
   const [dateInput, setDate] = useState('');
@@ -142,12 +151,12 @@ export default function RoutePlanner() {
                   <div className="metric"><div className="k">Est. duration</div><div className="v">{fmt(selected.est_duration_min)}<small>min</small></div></div>
                   <div className="metric"><div className="k">Est. congestion</div><div className="v" style={{ color: catColor(selected.congestion_category) }}>{fmt(selected.est_avg_congestion)}<small>/100</small></div></div>
                 </div>
-                <div className="help" style={{ margin: '12px 0 6px', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 600 }}>Road sequence ({selected.road_sequence.length})</div>
+                <div className="help" style={{ margin: '12px 0 6px', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 600 }}>Road sequence ({mainRoads(selected.road_sequence).length})</div>
                 <div className="seq">
-                  {selected.road_sequence.map((r, i) => (
+                  {mainRoads(selected.road_sequence).map((r, i, arr) => (
                     <span key={i} style={{ display: 'contents' }}>
                       {i > 0 && <ArrowRight size={12} className="arrow" />}
-                      <span className={`chip ${i === selected.road_sequence.length - 1 ? 'cyan' : i === 0 ? '' : 'dim'}`}>{i + 1}. {r}</span>
+                      <span className={`chip ${i === arr.length - 1 ? 'cyan' : i === 0 ? '' : 'dim'}`}>{i + 1}. {r}</span>
                     </span>
                   ))}
                 </div>
@@ -179,7 +188,7 @@ export default function RoutePlanner() {
                   <tbody>{cmp.routes.map((r) => (
                     <tr key={r.strategy}><td><strong>{r.label}</strong></td><td className="num">{fmt(r.distance_km, 2)} km</td><td className="num">{fmt(r.est_duration_min, 1)} min</td>
                       <td className="num">{fmt(r.est_avg_speed_kmh, 1)} km/h</td><td className="num">{fmt(r.est_avg_congestion, 1)}</td><td><CatBadge c={r.congestion_category} /></td>
-                      <td style={{ whiteSpace: 'normal', minWidth: 220 }}>{r.road_sequence.filter((x) => x !== '(connector)').slice(0, 5).join(' → ')}{r.road_sequence.length > 5 ? ' …' : ''}</td></tr>
+                      <td style={{ whiteSpace: 'normal', minWidth: 220 }}>{mainRoads(r.road_sequence).slice(0, 5).join(' → ')}{mainRoads(r.road_sequence).length > 5 ? ' …' : ''}</td></tr>
                   ))}</tbody>
                 </table>
               </div>
@@ -204,6 +213,7 @@ export default function RoutePlanner() {
             <dl className="kv">{Object.entries(plan.method).map(([k, v]) => [<dt key={k}>{k.replace(/_/g, ' ')}</dt>, <dd key={k + 'd'} style={{ fontFamily: 'var(--sans)', color: 'var(--text-2)' }}>{v}</dd>])}</dl>
             {plan.time_note && <div className="help" style={{ marginTop: 8 }}>{plan.time_note}</div>}
             {selected.connector_length_m > 0 && <div className="help" style={{ marginTop: 6 }}>Includes {fmt(selected.connector_length_m)} m of short gap connectors added where downloaded roads almost meet.</div>}
+            {(selected.approximate_link_length_m ?? 0) > 0 && <div className="help" style={{ marginTop: 6, color: 'var(--warning, #f5b041)' }}>Includes {fmt(selected.approximate_link_length_m ?? 0)} m of approximate links: straight-line joins (costed ×1.3) between road pieces whose connecting streets were not downloaded from OpenStreetMap. Real driving distance may differ.</div>}
           </Card>
         </>
       )}

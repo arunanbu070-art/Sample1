@@ -68,7 +68,7 @@ export interface RouteSegment {
 export interface RouteResult {
   strategy: string; label: string; distance_km: number; est_duration_min: number; est_avg_speed_kmh: number;
   est_avg_congestion: number; congestion_category: Category; share_near_dataset_locations: number;
-  connector_length_m: number; segments: RouteSegment[]; road_sequence: string[];
+  connector_length_m: number; approximate_link_length_m?: number; segments: RouteSegment[]; road_sequence: string[];
   dataset_locations_on_route: { road: string; area: string }[]; geometry: [number, number][];
   alternative_of?: string;
 }

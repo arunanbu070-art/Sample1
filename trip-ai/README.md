@@ -128,7 +128,7 @@ Analytics page):
 
 | Congestion classifier (given volume) | Accuracy | Macro precision | Macro recall | Macro F1 |
 |---|---|---|---|---|
-| Random Forest Classifier | 0.918 | – see report – | – | 0.869 |
+| Random Forest Classifier | 0.918 | 0.840 | 0.907 | 0.869 |
 | Majority class ("High") baseline | 0.720 | | | 0.279 |
 
 **Honest reading:** forecasting a future day's volume does not beat the per-road historical mean; the
@@ -149,9 +149,15 @@ Prediction uncertainty is an empirical 80% range from the 10th–90th percentile
   `backend/app/data/locations.json`. Positions are **approximate** and labelled so on the map.
 * **Road graph**: `scripts/fetch_osm_roads.py` downloads real OSM way geometry for Bengaluru's major
   arterials from Nominatim (name queries, then a per-tile pass), and `scripts/build_road_graph.py` turns it
-  into a graph: ways sharing an OSM node are connected; way ends that stop within 25 m of another way are
-  joined by flagged *connector* edges; the largest connected component is kept. Distances are haversine
-  lengths along OSM geometry. `build_road_graph.py --source overpass` builds a fuller network from the
+  into a graph: ways sharing an OSM node are connected; way ends that stop within 40 m of another way are
+  joined by flagged *connector* edges. Because only named major roads were downloaded, many side streets
+  that join them are missing, so two further, clearly flagged steps join the pieces: dead ends are linked to
+  the nearest other road within 300 m, and remaining fragments are linked to the main network across gaps
+  of up to 1 km. These **approximate links** are straight lines costed at 1.3 × their length, and every
+  route reports how many metres of them it uses. The largest connected component is kept. Current build:
+  21,159 nodes, 827.6 km of road, of which 21.3 km (2.6 %) are approximate links and 6.9 km are short
+  connectors. All 16 dataset locations are routable. Yeshwanthpur Circle is not found on OSM by name and is
+  placed at the Yeshwanthpur area point. Distances are haversine lengths along OSM geometry. `build_road_graph.py --source overpass` builds a fuller network from the
   Overpass API where it is reachable.
 * **Routing** (`backend/app/services/routing_engine.py`, Dijkstra): Shortest = length; Fastest = estimated
   time; Lower Congestion = time × (1 + congestion/100). Segment speed/congestion are blended from TRIP.AI's
@@ -213,7 +219,7 @@ Docker: `docker compose up --build` starts the ML service and backend.
 ```bash
 python scripts/fetch_osm_roads.py            # name queries (≈ 1 request/s, Nominatim policy)
 python scripts/fetch_osm_roads.py --tiled 30 # per-tile pass for the 30 most frequent road names
-python scripts/build_road_graph.py           # or: --source overpass
+python scripts/build_road_graph.py --bridge-m 40 --end-link-m 300 --link-max-m 1000   # or: --source overpass
 python scripts/geocode_locations.py
 ```
 
@@ -272,7 +278,10 @@ dataset filters/paging, location history, mobile width without horizontal scroll
 * **Coverage.** Only 16 roads/intersections in 8 areas are in the dataset; elsewhere routing uses citywide means.
 * **Coordinates are approximate** Nominatim geocodes of names, not the dataset's measurement points.
 * **Road graph is a subset** of major roads, assembled from Nominatim results (Overpass was unreachable from
-  the build environment); short gaps are bridged by flagged connectors and one-way rules are not enforced.
+  the build environment, and the tile download was stopped after 10 of 30 roads); short gaps are bridged by
+  flagged connectors, missing side streets by flagged approximate links, and one-way rules are not enforced.
+  Routes can therefore detour more than a real driver would (some trips come out 2–5× the straight-line
+  distance where central connecting streets are missing).
   Rebuild with `--source overpass` for a complete network.
 * **Forecast accuracy is modest** – see the table above; the models do not outperform a historical mean for volume.
 * **Signal module is a simulation**, uses assumed peak-hour factor, approach split and saturation flow,
