@@ -1,0 +1,22 @@
+services:
+  ml_service:
+    build:
+      context: .
+      dockerfile: ml_service/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - ALLOW_TRAINING_ENDPOINT=false
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "5001:5001"
+    environment:
+      - FLASK_ENV=prod
+      - ML_SERVICE_URL=http://ml_service:8000
+    depends_on:
+      - ml_service
