@@ -1,37 +1,39 @@
-import React from 'react';
-import { Dashboard } from './components/Dashboard';
-import './styles/global.css';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { Layout } from './components/Layout';
+import { Loading } from './components/ui';
 
-function App() {
-  return (
-    <div className="app-wrapper">
-      {/* Hero Header */}
-      <header className="hero-header">
-        <div className="hero-icon">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill="#3b82f6"/>
-            <circle cx="18" cy="18" r="4" fill="#10b981" opacity="0.9"/>
-            <path d="M17 18l1 1 2-2" stroke="white" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </div>
-        <h1>Traffic &amp; Route Optimization System</h1>
-        <p className="hero-subtitle">Choose your preferences and let us find the fastest, most efficient route for you.</p>
-      </header>
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Explore = lazy(() => import('./pages/Explore'));
+const RoutePlanner = lazy(() => import('./pages/RoutePlanner'));
+const Predictions = lazy(() => import('./pages/Predictions'));
+const Congestion = lazy(() => import('./pages/Congestion'));
+const ModelAnalytics = lazy(() => import('./pages/ModelAnalytics'));
+const DatasetExplorer = lazy(() => import('./pages/DatasetExplorer'));
+const About = lazy(() => import('./pages/About'));
 
-      {/* Main Two-Column Layout */}
-      <main className="main-layout">
-        <Dashboard />
-      </main>
-
-      {/* Footer */}
-      <footer className="app-footer">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="#64748b"/>
-        </svg>
-        <span>Your data is secure and used only for route optimization</span>
-      </footer>
-    </div>
-  );
+function NotFound() {
+  return <div className="card card-b"><h3>Page not found</h3><p>That page doesn't exist. <Link to="/">Back to the dashboard</Link>.</p></div>;
 }
 
-export default App;
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Layout>
+        <Suspense fallback={<Loading label="Loading TRIP.AI…" />}>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/explore" element={<Explore />} />
+            <Route path="/routes" element={<RoutePlanner />} />
+            <Route path="/predict" element={<Predictions />} />
+            <Route path="/congestion" element={<Congestion />} />
+            <Route path="/models" element={<ModelAnalytics />} />
+            <Route path="/dataset" element={<DatasetExplorer />} />
+            <Route path="/about" element={<About />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </Layout>
+    </BrowserRouter>
+  );
+}

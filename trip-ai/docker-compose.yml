@@ -1,37 +1,22 @@
-version: '3.8'
-
 services:
-  db:
-    image: postgres:15
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: traffic_prod
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
   ml_service:
     build:
-      context: ./ml_service
+      context: .
+      dockerfile: ml_service/Dockerfile
     ports:
       - "8000:8000"
     environment:
       - PYTHONUNBUFFERED=1
+      - ALLOW_TRAINING_ENDPOINT=false
 
   backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     ports:
-      - "5000:5000"
+      - "5001:5001"
     environment:
       - FLASK_ENV=prod
-      - DATABASE_URL=postgresql://postgres:password@db:5432/traffic_prod
       - ML_SERVICE_URL=http://ml_service:8000
     depends_on:
-      - db
       - ml_service
-
-volumes:
-  postgres_data:
