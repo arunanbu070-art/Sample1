@@ -216,3 +216,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Frontend source modules (the Python "lib/" rule above must not hide them)
+!trip-ai/frontend/src/lib/

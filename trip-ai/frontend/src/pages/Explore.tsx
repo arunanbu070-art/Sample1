@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Area, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { BrainCircuit, History, MapPinned, Search } from 'lucide-react';
+import { BrainCircuit, History, MapPinned, MousePointerClick, Navigation, Search } from 'lucide-react';
 import { api } from '../services/tripApi';
 import { useApi } from '../hooks/useApi';
-import { Card, CatBadge, ErrorState, Loading, Notice, Seg, Stat } from '../components/ui';
-import { BengaluruMap, type MapPoint } from '../components/BengaluruMap';
+import { Card, CatBadge, EmptyState, ErrorState, Loading, Notice, Seg, Stat } from '../components/ui';
+import { BengaluruMap, CongestionLegend, type MapPoint } from '../components/BengaluruMap';
+import { useSettings } from '../lib/settings';
 import { statsFor } from '../lib/mapUtils';
 import { axis, grid, tooltip } from '../lib/chart';
 import { compact, fmt } from '../lib/format';
@@ -21,9 +22,18 @@ function rolling(rows: Rec[], key: keyof Rec, n: number) {
 
 export default function Explore() {
   const { data, loading, error, reload } = useApi(() => api.locations(), []);
-  const [area, setArea] = useState('');
+  const [params, setParams] = useSearchParams();
+  const area = params.get('area') ?? '';
+  const sel = params.get('road') ?? '';
   const [q, setQ] = useState('');
-  const [sel, setSel] = useState<string>('');
+  const { reducedMotion } = useSettings();
+  const update = (k: 'area' | 'road', v: string) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set(k, v); else next.delete(k);
+    setParams(next, { replace: true });
+  };
+  const setArea = (v: string) => update('area', v);
+  const setSel = (v: string) => update('road', v);
   const [range, setRange] = useState<'90' | '365' | 'all'>('365');
   const hist = useApi(() => (sel ? api.roadHistory(sel) : Promise.resolve(null)), [sel]);
 
@@ -31,9 +41,10 @@ export default function Explore() {
     (!area || r.area === area) && (!q || `${r.road} ${r.area}`.toLowerCase().includes(q.toLowerCase()))), [data, area, q]);
   const points: MapPoint[] = roads.filter((r) => r.lat !== null && r.lon !== null).map((r) => ({
     id: r.road, lat: r.lat!, lon: r.lon!, title: r.road, subtitle: `${r.area} · mean congestion ${r.category_by_mean}`,
-    category: r.category_by_mean, stats: statsFor(r), highlight: r.road === sel ? 'selected' : undefined, radius: 7 + Math.sqrt(r.traffic_volume) / 30,
+    category: r.category_by_mean, stats: statsFor(r), highlight: r.road === sel ? 'selected' : undefined, radius: 5 + Math.sqrt(r.traffic_volume) / 36,
   }));
   const selRow = data?.roads.find((r) => r.road === sel);
+  const flyTo = useMemo<[number, number] | null>(() => (selRow?.lat != null && selRow?.lon != null ? [selRow.lat, selRow.lon] : null), [selRow]);
   const series = useMemo(() => {
     const recs: Rec[] = hist.data?.records ?? [];
     const cut = range === 'all' ? recs : recs.slice(-Number(range));
@@ -47,15 +58,21 @@ export default function Explore() {
   if (!data) return null;
   return (
     <>
-      <Notice>
-        The dataset has no coordinates. Marker positions are approximate geocodes of each road/intersection name from OpenStreetMap
-        Nominatim ({data.coordinates.geocoded_at?.slice(0, 10) ?? 'not geocoded'}). Statistics are historical averages from the dataset, not live traffic.
-      </Notice>
       <div className="grid g-2-1">
-        <Card title="Bengaluru traffic map" icon={<MapPinned size={15} />} sub={`${points.length} dataset locations`}
-          right={<div className="map-legend"><span><i style={{ background: '#10b981' }} />Low</span><span><i style={{ background: '#f59e0b' }} />Moderate</span><span><i style={{ background: '#f43f5e' }} />High</span><span className="help">size = avg volume</span></div>}>
-          {data.coordinates.available ? <BengaluruMap points={points} onSelect={setSel} tall />
-            : <Notice kind="warn">Coordinates have not been generated yet (run scripts/geocode_locations.py). Use the location explorer on the right.</Notice>}
+        <Card title="Bengaluru traffic map" icon={<MapPinned size={15} />} sub={`${points.length} dataset locations${area ? ` in ${area}` : ''} · historical dataset means, not live traffic`}
+          right={<span className="badge muted">Approximate positions · OSM Nominatim {data.coordinates.geocoded_at?.slice(0, 10) ?? ''}</span>}>
+          {data.coordinates.available ? (
+            <BengaluruMap points={points} onSelect={setSel} tall flyTo={reducedMotion ? null : flyTo}>
+              <CongestionLegend extra={<span className="help">size = avg daily volume</span>} />
+              {selRow && (
+                <div className="map-overlay tl" style={{ maxWidth: 260 }}>
+                  <div className="ttl">{selRow.road}</div>
+                  <div className="help" style={{ marginBottom: 6 }}>{selRow.area}</div>
+                  <div className="pop-grid"><span>Avg volume</span><span>{fmt(selRow.traffic_volume)} /day</span><span>Avg speed</span><span>{fmt(selRow.average_speed, 1)} km/h</span><span>Congestion</span><span>{fmt(selRow.congestion_level, 1)} / 100</span></div>
+                </div>
+              )}
+            </BengaluruMap>
+          ) : <Notice kind="warn">The dataset has no coordinates and they have not been geocoded yet (run scripts/geocode_locations.py). Use the location explorer instead.</Notice>}
         </Card>
         <Card title="Location explorer" icon={<Search size={15} />} sub="Values from the dataset">
           <div className="stack" style={{ gap: 10 }}>
@@ -64,13 +81,13 @@ export default function Explore() {
               <option value="">All areas ({data.areas.length})</option>
               {data.areas.map((a) => <option key={a.area}>{a.area}</option>)}
             </select>
-            <div className="table-wrap" style={{ maxHeight: 440 }}>
+            <div className="table-wrap" style={{ maxHeight: 468 }}>
               <table className="tbl">
                 <thead><tr><th>Road / intersection</th><th className="num">Avg vol</th><th>Level</th></tr></thead>
                 <tbody>
                   {roads.map((r) => (
-                    <tr key={r.road} onClick={() => setSel(r.road)} style={{ cursor: 'pointer', background: r.road === sel ? 'rgba(45,212,191,.08)' : undefined }}>
-                      <td>{r.road}<div className="help">{r.area}{r.lat === null && ' · no coordinates'}</div></td>
+                    <tr key={r.road} onClick={() => setSel(r.road)} className={`clickable ${r.road === sel ? 'sel' : ''}`}>
+                      <td><strong>{r.road}</strong><div className="help">{r.area}{r.lat === null && ' · no coordinates'}</div></td>
                       <td className="num">{compact(r.traffic_volume)}</td><td><CatBadge c={r.category_by_mean} /></td>
                     </tr>
                   ))}
@@ -82,12 +99,13 @@ export default function Explore() {
         </Card>
       </div>
 
-      {!sel && <div className="card empty">Select a location on the map or in the list to see its traffic history.</div>}
+      {!sel && <EmptyState icon={<MousePointerClick size={20} />} title="Select a location">Click a marker on the map or a row in the explorer to see its traffic history from the dataset.</EmptyState>}
       {sel && selRow && (
         <Card title={`${selRow.road}`} icon={<History size={15} />} sub={selRow.area}
           right={<>
             <Seg value={range} onChange={setRange} options={[{ value: '90', label: 'Last 90 rec.' }, { value: '365', label: 'Last 365' }, { value: 'all', label: 'All' }]} />
-            <Link className="btn sm primary" to={`/predict?road=${encodeURIComponent(selRow.road)}`}><BrainCircuit size={13} />Predict</Link>
+            <Link className="btn sm" to={`/routes?end=${encodeURIComponent(selRow.road)}`}><Navigation size={13} />Route here</Link>
+            <Link className="btn sm ai" to={`/predict?road=${encodeURIComponent(selRow.road)}`}><BrainCircuit size={13} />Predict</Link>
           </>}>
           <div className="grid g4" style={{ marginBottom: 14 }}>
             <Stat label="Avg daily volume" value={fmt(selRow.traffic_volume)} unit="veh" accent />
@@ -107,9 +125,9 @@ export default function Explore() {
                   <YAxis yAxisId="c" orientation="right" {...axis} domain={[0, 100]} />
                   <Tooltip {...tooltip} formatter={(v, n) => [fmt(Number(v), String(n).includes('ongestion') ? 1 : 0), n]} />
                   <Legend />
-                  <Area yAxisId="v" dataKey="traffic_volume" name="Daily volume" stroke="#2dd4bf" fill="rgba(45,212,191,.12)" strokeWidth={1} dot={false} />
-                  <Line yAxisId="v" dataKey="vol7" name="7-record avg volume" stroke="#22d3ee" dot={false} strokeWidth={2} />
-                  <Line yAxisId="c" dataKey="cong7" name="7-record avg congestion" stroke="#f59e0b" dot={false} strokeWidth={2} />
+                  <Area yAxisId="v" dataKey="traffic_volume" name="Daily volume" stroke="#22d3ee" strokeOpacity={0.4} fill="rgba(34,211,238,.08)" strokeWidth={1} dot={false} isAnimationActive={!reducedMotion} />
+                  <Line yAxisId="v" dataKey="vol7" name="7-record avg volume" stroke="#22d3ee" dot={false} strokeWidth={2} isAnimationActive={!reducedMotion} />
+                  <Line yAxisId="c" dataKey="cong7" name="7-record avg congestion" stroke="#a78bfa" dot={false} strokeWidth={2} isAnimationActive={!reducedMotion} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

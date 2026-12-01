@@ -12,9 +12,10 @@ export default function About() {
   return (
     <>
       <div className="hero fade-in" style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
-        <LogoMark size={72} />
+        <LogoMark size={64} />
         <div>
-          <h2>TRIP<span style={{ color: 'var(--teal-2)' }}>.ai</span> — Traffic Route Intelligence Platform</h2>
+          <h2>TRIP.AI · Traffic Route Intelligence Platform</h2>
+          <p style={{ marginBottom: 6 }}><strong>Navigate smarter. Move better.</strong> AI-powered mobility intelligence for Bengaluru.</p>
           <p>An AI-powered website for exploring Bengaluru traffic, forecasting congestion and comparing routes, built on a real Bengaluru traffic dataset and OpenStreetMap roads.</p>
         </div>
       </div>
@@ -41,7 +42,7 @@ export default function About() {
             <li>Bengaluru traffic dataset ({info.data?.source.file ?? '…'}), {info.data?.date_range.join(' → ')}.</li>
             <li>Road network: OpenStreetMap{graph.data?.available ? ` (${fmt(graph.data.nodes)} nodes, ${fmt(graph.data.edges)} edges)` : ''}, © OpenStreetMap contributors (ODbL).</li>
             <li>Location coordinates: OSM Nominatim geocodes of dataset names (approximate).</li>
-            <li>Basemap tiles: CARTO dark.</li>
+            <li>Basemap tiles: CARTO (dark, light and Voyager styles).</li>
           </ul>
         </Card>
       </div>

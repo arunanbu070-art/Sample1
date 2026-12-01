@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#059669"/></linearGradient></defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <path d="M47 15 17 28.5l13 4.5 4.5 13z" fill="#04121a"/>
-  <circle cx="17" cy="47" r="4" fill="#04121a" opacity=".55"/>
-  <path d="M17 47c6-1 10-4 13-10" stroke="#04121a" stroke-width="2.5" stroke-dasharray="3 3" fill="none" opacity=".55"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#818cf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+  <rect width="32" height="32" rx="9" fill="url(#g)"/>
+  <path d="M8.6 23.4c0-5.2 14.6-1.6 14.6-8.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="9 40"/>
+  <circle cx="8.6" cy="23.4" r="2.5" fill="#fff"/>
+  <path d="M23.2 4.6a4.3 4.3 0 0 0-4.3 4.3c0 3.2 4.3 6.9 4.3 6.9s4.3-3.7 4.3-6.9a4.3 4.3 0 0 0-4.3-4.3Z" fill="#fff"/>
+  <circle cx="23.2" cy="8.9" r="1.6" fill="#6d5ff0"/>
 </svg>

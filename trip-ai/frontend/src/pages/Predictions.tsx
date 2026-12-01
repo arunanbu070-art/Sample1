@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, ErrorBar, Legend, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from 'recharts';
-import { BarChart3, BrainCircuit, CarFront, FlaskConical, Gauge as GaugeIcon, History, ListTree, Sparkles, Timer } from 'lucide-react';
+import { BarChart3, BrainCircuit, CarFront, Cpu, FlaskConical, Gauge as GaugeIcon, History, Layers, ListTree, Sparkles, Timer } from 'lucide-react';
 import { api } from '../services/tripApi';
 import { errorMessage } from '../api/client';
 import { useApi } from '../hooks/useApi';
 import type { Prediction } from '../api/types';
-import { Card, CatBadge, ErrorState, Loading, Notice, Stat } from '../components/ui';
+import { AnimatedNumber, Card, CatBadge, EmptyState, ErrorState, Loading, Notice, Stat } from '../components/ui';
+import { useSettings } from '../lib/settings';
 import { SearchSelect } from '../components/SearchSelect';
 import { Gauge } from '../components/Gauge';
 import { useRoadOptions } from '../lib/useLocationOptions';
@@ -28,6 +29,9 @@ export default function Predictions() {
   const [weather, setWeather] = useState('Clear');
   const [roadwork, setRoadwork] = useState('No');
   const [pred, setPred] = useState<Prediction | null>(null);
+  const [predAt, setPredAt] = useState<Date | null>(null);
+  const { reducedMotion } = useSettings();
+  const anim = !reducedMotion;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [wiVol, setWiVol] = useState(30000);
@@ -49,6 +53,7 @@ export default function Predictions() {
     try {
       const p = await api.predict({ road, date, weather, roadwork, time });
       setPred(p);
+      setPredAt(new Date());
       setWiVol(Math.round(p.traffic_volume.value / 1000) * 1000);
       setWi(null);
     } catch (e) { setErr(errorMessage(e)); setPred(null); }
@@ -82,8 +87,10 @@ export default function Predictions() {
 
   return (
     <>
-      <Card className="glow" title="AI traffic prediction" icon={<BrainCircuit size={15} />} sub="Two-stage model: volume forecast → congestion, capacity & speed">
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', alignItems: 'end' }}>
+      <Card className="glow predict-hero" title="AI traffic prediction" icon={<BrainCircuit size={15} />}
+        sub="Two-stage model: volume forecast, then congestion, capacity and speed given that volume"
+        right={metrics.data ? <span className="badge violet"><Cpu size={12} />Models trained {metrics.data.trained_at.slice(0, 10)}</span> : null}>
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', alignItems: 'end', gap: 12 }}>
           <div className="field"><label htmlFor="parea">Area</label>
             <select id="parea" className="input" value={area} onChange={(e) => changeArea(e.target.value)}>
               <option value="">All areas</option>{opts.data?.areas.map((a) => <option key={a}>{a}</option>)}
@@ -96,15 +103,17 @@ export default function Predictions() {
             <select id="pw" className="input" value={weather} onChange={(e) => setWeather(e.target.value)}>{(opts.data?.weather ?? ['Clear']).map((w) => <option key={w}>{w}</option>)}</select></div>
           <div className="field"><label htmlFor="prw">Roadwork</label>
             <select id="prw" className="input" value={roadwork} onChange={(e) => setRoadwork(e.target.value)}><option>No</option><option>Yes</option></select></div>
-          <button className="btn primary" onClick={run} disabled={busy || !road || !date}><Sparkles size={15} />{busy ? 'Predicting…' : 'Predict'}</button>
         </div>
-        <div className="help" style={{ marginTop: 10 }}>
-          Supported dates: after {opts.data?.date_range[0]} and up to one year after the dataset ends ({opts.data?.date_range[1]}). Records are daily, so time of day is not used by the model.
+        <div className="row" style={{ justifyContent: 'space-between', marginTop: 14 }}>
+          <div className="help" style={{ maxWidth: 640 }}>
+            Supported dates: after {opts.data?.date_range[0]} and up to one year after the dataset ends ({opts.data?.date_range[1]}). Records are daily, so the time is recorded but not used by the model.
+          </div>
+          <button className={`btn ai lg ${busy ? 'busy' : ''}`} onClick={run} disabled={busy || !road || !date}><Sparkles size={15} />{busy ? 'Running models…' : 'Generate prediction'}</button>
         </div>
       </Card>
 
       {err && <ErrorState message={err} />}
-      {busy && <Loading label="Running the trained models…" />}
+      {busy && <div className="card ai-loading fade-in"><div className="ai-orb" /><div>Running the trained models for {road}…</div></div>}
 
       {pred && (
         <>
@@ -112,19 +121,38 @@ export default function Predictions() {
           {pred.time_note && <Notice>{pred.time_note}</Notice>}
           <div className="grid g-2-1">
             <Card title={`${pred.road} · ${pred.area}`} icon={<Sparkles size={15} />} sub={`${pred.date} · ${pred.weather} · roadwork ${pred.roadwork}`}
-              right={<span className="badge">{pred.range_status === 'within_dataset' ? 'within dataset period' : 'extrapolated'}</span>}>
-              <div className="grid g2">
-                <Stat icon={<CarFront size={13} />} label="Predicted traffic volume" value={fmt(pred.traffic_volume.value)} unit="veh/day" accent
-                  hint={<>80% range {fmt(pred.traffic_volume.interval_80?.[0])} – {fmt(pred.traffic_volume.interval_80?.[1])} · {pred.traffic_volume.model}</>} />
-                <Stat icon={<Timer size={13} />} label="Predicted average speed" value={fmt(pred.average_speed.value, 1)} unit="km/h"
-                  hint={<>80% range {fmt(pred.average_speed.interval_80?.[0], 1)} – {fmt(pred.average_speed.interval_80?.[1], 1)} · {pred.average_speed.model}</>} />
-                <Stat icon={<GaugeIcon size={13} />} label="Predicted capacity utilisation" value={fmt(pred.capacity_utilization.value, 1)} unit="%"
-                  hint={<>80% range {fmt(pred.capacity_utilization.interval_80?.[0], 1)} – {fmt(pred.capacity_utilization.interval_80?.[1], 1)}%</>} />
-                <Stat icon={<GaugeIcon size={13} />} label="Predicted congestion level" value={fmt(pred.congestion_level.value, 1)} unit="/ 100"
-                  hint={<>80% range {fmt(pred.congestion_level.interval_80?.[0], 1)} – {fmt(pred.congestion_level.interval_80?.[1], 1)}</>} />
+              right={<span className={`badge ${pred.range_status === 'within_dataset' ? '' : 'warn'}`}>{pred.range_status === 'within_dataset' ? 'within dataset period' : 'extrapolated beyond dataset'}</span>}>
+              <div className="result-big fade-in">
+                <div>
+                  <div className="k"><CarFront size={13} />Traffic volume</div>
+                  <div className="v accent"><AnimatedNumber value={pred.traffic_volume.value} format={(v) => fmt(v)} /><small>veh/day</small></div>
+                  <div className="r">80% range {fmt(pred.traffic_volume.interval_80?.[0])}–{fmt(pred.traffic_volume.interval_80?.[1])}</div>
+                </div>
+                <div>
+                  <div className="k"><Timer size={13} />Average speed</div>
+                  <div className="v"><AnimatedNumber value={pred.average_speed.value} format={(v) => fmt(v, 1)} /><small>km/h</small></div>
+                  <div className="r">80% range {fmt(pred.average_speed.interval_80?.[0], 1)}–{fmt(pred.average_speed.interval_80?.[1], 1)}</div>
+                </div>
+                <div>
+                  <div className="k"><GaugeIcon size={13} />Congestion level</div>
+                  <div className="v" style={{ color: catColor(pred.congestion_category.value) }}><AnimatedNumber value={pred.congestion_level.value} format={(v) => fmt(v, 1)} /><small>/ 100</small></div>
+                  <div className="r">80% range {fmt(pred.congestion_level.interval_80?.[0], 1)}–{fmt(pred.congestion_level.interval_80?.[1], 1)}</div>
+                </div>
+                <div>
+                  <div className="k"><Layers size={13} />Capacity used</div>
+                  <div className="v"><AnimatedNumber value={pred.capacity_utilization.value} format={(v) => fmt(v, 1)} /><small>%</small></div>
+                  <div className="r">80% range {fmt(pred.capacity_utilization.interval_80?.[0], 1)}–{fmt(pred.capacity_utilization.interval_80?.[1], 1)}%</div>
+                </div>
               </div>
+              <dl className="kv" style={{ marginTop: 14 }}>
+                <dt>Volume model</dt><dd>{pred.traffic_volume.model}</dd>
+                <dt>Congestion / capacity / speed</dt><dd>{pred.congestion_level.model} · {pred.capacity_utilization.model} · {pred.average_speed.model}</dd>
+                <dt>Category model</dt><dd>{pred.congestion_category.model}</dd>
+                <dt>Generated</dt><dd>{predAt?.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} (your browser time){metrics.data ? ` · models trained ${metrics.data.trained_at.replace('T', ' ').replace('Z', ' UTC')}` : ''}</dd>
+              </dl>
+              <div style={{ height: 12 }} />
               <Notice>
-                Uncertainty ranges are the 10th–90th percentile of each model's errors on the held-out 2024 test period when the stages are chained
+                Ranges are the 10th–90th percentile of each model's errors on the held-out 2024 test period when the stages are chained
                 (an empirical range, not a guarantee). On that test period the forecast's congestion category matched the actual one
                 {e2e ? ` ${(e2e.congestion_category.accuracy * 100).toFixed(1)}%` : ''} of the time; always predicting "High" would score
                 {metrics.data ? ` ${(metrics.data.classification.congestion_category.baseline_majority_class.accuracy * 100).toFixed(1)}%` : ''}.
@@ -156,9 +184,9 @@ export default function Predictions() {
                       <Tooltip {...tooltip} formatter={(v, n) => [fmt(Number(v)), n]} />
                       <Legend />
                       <ReferenceLine y={history.dowAvg} stroke="#a78bfa" strokeDasharray="4 4" label={{ value: `${history.dowName} avg`, fill: '#a78bfa', fontSize: 11, position: 'insideTopLeft' }} />
-                      <Line dataKey="actual" name="Actual volume" stroke="#22d3ee" dot={false} strokeWidth={1.6} />
-                      <Scatter dataKey="predicted" name="Prediction (80% range)" fill="#10b981" shape="star">
-                        <ErrorBar dataKey="err" direction="y" width={8} stroke="#10b981" strokeWidth={2} />
+                      <Line dataKey="actual" name="Actual volume" stroke="#22d3ee" dot={false} strokeWidth={1.6} isAnimationActive={anim} />
+                      <Scatter dataKey="predicted" name="Prediction (80% range)" fill="#f472b6" shape="star" isAnimationActive={anim}>
+                        <ErrorBar dataKey="err" direction="y" width={8} stroke="#f472b6" strokeWidth={2} />
                       </Scatter>
                     </ComposedChart>
                   </ResponsiveContainer>
@@ -193,7 +221,7 @@ export default function Predictions() {
             </Card>
             <Card title="What-if scenario" icon={<FlaskConical size={15} />} sub="Set a volume; stage-2 models predict the effect">
               <div className="field">
-                <label htmlFor="wi">Daily traffic volume: <span className="mono" style={{ color: 'var(--teal-2)' }}>{fmt(wiVol)}</span></label>
+                <label htmlFor="wi">Daily traffic volume: <span className="num-tab" style={{ color: 'var(--accent)' }}>{fmt(wiVol)}</span></label>
                 <input id="wi" type="range" min={1000} max={75000} step={500} value={wiVol} onChange={(e) => setWiVol(Number(e.target.value))} />
               </div>
               <button className="btn sm" style={{ marginTop: 8 }} onClick={runWhatIf}><Sparkles size={13} />Evaluate scenario</button>
@@ -219,7 +247,7 @@ export default function Predictions() {
                     <XAxis type="number" {...axis} tickFormatter={compact} />
                     <YAxis type="category" dataKey="feature" {...axis} width={110} interval={0} />
                     <Tooltip {...tooltip} formatter={(v) => [fmt(Number(v)), 'MAE increase when shuffled']} />
-                    <Bar dataKey="importance" radius={[0, 6, 6, 0]}>{(volTask.models[volTask.selected_model].feature_importance ?? []).slice(0, 10).map((f, i) => <Cell key={f.feature} fill={i < 3 ? '#2dd4bf' : '#38bdf8'} />)}</Bar>
+                    <Bar dataKey="importance" radius={[0, 5, 5, 0]} maxBarSize={16} isAnimationActive={anim}>{(volTask.models[volTask.selected_model].feature_importance ?? []).slice(0, 10).map((f, i) => <Cell key={f.feature} fill={i < 3 ? '#22d3ee' : '#a78bfa'} />)}</Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -227,7 +255,7 @@ export default function Predictions() {
           )}
         </>
       )}
-      {!pred && !busy && !err && <div className="card empty">Pick a road, date and conditions, then press <strong>Predict</strong>.</div>}
+      {!pred && !busy && !err && <EmptyState icon={<BrainCircuit size={20} />} title="No prediction yet">Pick a road, date and conditions, then press <strong>Generate prediction</strong>. Results come from the trained models in the ML service; nothing is precomputed.</EmptyState>}
     </>
   );
 }
