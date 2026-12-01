@@ -1,0 +1,17 @@
+{
+    "model_type": "LinearRegression (Baseline)",
+    "features": [
+        "sensor_id",
+        "hour",
+        "day_of_week"
+    ],
+    "cross_validation": {
+        "folds": 3,
+        "mean_mae": 7.464344126531113,
+        "mean_rmse": 11.440159741744708
+    },
+    "test_evaluation": {
+        "mae": 7.478268117062341,
+        "rmse": 11.463572138570177
+    }
+}

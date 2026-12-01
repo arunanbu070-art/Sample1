@@ -1,0 +1,98 @@
+# ----------------------
+# OS generated files
+# ----------------------
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ----------------------
+# Logs
+# ----------------------
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ----------------------
+# Environment variables
+# ----------------------
+.env
+.env.*
+*.env
+
+# ----------------------
+# Dependency directories
+# ----------------------
+node_modules/
+vendor/
+
+# ----------------------
+# Build outputs
+# ----------------------
+dist/
+build/
+out/
+target/
+
+# ----------------------
+# Temporary files
+# ----------------------
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# ----------------------
+# IDE / Editor settings
+# ----------------------
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# ----------------------
+# Python
+# ----------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# ----------------------
+# Java / Kotlin
+# ----------------------
+*.class
+*.jar
+*.war
+.gradle/
+
+# ----------------------
+# C / C++
+# ----------------------
+*.o
+*.obj
+*.exe
+*.out
+
+# ----------------------
+# macOS / Linux misc
+# ----------------------
+*.pid
+*.seed
+
+# ----------------------
+# Coverage reports
+# ----------------------
+coverage/
+*.lcov
+
+# ----------------------
+# Cache
+# ----------------------
+.cache/
