@@ -473,7 +473,8 @@ table.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size
 .leaflet-bar a:hover { color: var(--text) !important; background: var(--surface-3) !important; }
 .leaflet-tooltip { background: var(--surface-pop); color: var(--text); border: 1px solid var(--border-strong); box-shadow: var(--shadow-pop); border-radius: 7px; font-size: 12px; font-weight: 500; padding: 4px 8px; }
 .leaflet-tooltip-top::before { border-top-color: var(--border-strong); }
-:root[data-theme='dark'] .leaflet-tile-pane { filter: saturate(0.9) brightness(0.95); }
+.leaflet-layer.tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.45); }
+.leaflet-layer.tiles-light { filter: saturate(0.55) brightness(1.03) contrast(0.95); }
 .pulse-ring { animation: ring 2.2s ease-out infinite; transform-origin: center; transform-box: fill-box; }
 @keyframes ring { 0% { opacity: 0.6; transform: scale(0.6); } 100% { opacity: 0; transform: scale(2.2); } }
 .pop-title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }

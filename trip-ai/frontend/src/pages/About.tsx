@@ -42,7 +42,7 @@ export default function About() {
             <li>Bengaluru traffic dataset ({info.data?.source.file ?? '…'}), {info.data?.date_range.join(' → ')}.</li>
             <li>Road network: OpenStreetMap{graph.data?.available ? ` (${fmt(graph.data.nodes)} nodes, ${fmt(graph.data.edges)} edges)` : ''}, © OpenStreetMap contributors (ODbL).</li>
             <li>Location coordinates: OSM Nominatim geocodes of dataset names (approximate).</li>
-            <li>Basemap tiles: CARTO (dark, light and Voyager styles).</li>
+            <li>Basemap tiles: standard OpenStreetMap tiles (no API key), tinted with CSS for the dark and light themes. Another tile server can be set in Settings.</li>
           </ul>
         </Card>
       </div>

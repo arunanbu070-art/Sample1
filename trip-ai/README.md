@@ -307,4 +307,4 @@ TRIP.AI started from an earlier Los Angeles (METR-LA) traffic prediction and rou
 Its architecture (React frontend, Flask routing backend, FastAPI ML service, Dijkstra engine) was kept;
 the Los Angeles datasets, sensor graph, model and interface were removed and rebuilt for Bengaluru.
 
-Map data © OpenStreetMap contributors (ODbL). Basemap © CARTO.
+Map data and basemap tiles © OpenStreetMap contributors (ODbL). Tiles come from tile.openstreetmap.org, which needs no API key; please keep usage light, per the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/).

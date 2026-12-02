@@ -18,6 +18,8 @@ export default function SettingsPage() {
   const info = useApi(() => api.datasetInfo(), []);
   const [url, setUrl] = useState(getApiBaseUrl());
   const [test, setTest] = useState<Test>({ state: 'idle' });
+  const [tileDraft, setTileDraft] = useState(s.tileUrl);
+  const tileOk = !tileDraft.trim() || (/^https?:\/\//.test(tileDraft.trim()) && ['{z}', '{x}', '{y}'].every((t) => tileDraft.includes(t)));
   const dirty = url.trim().replace(/\/+$/, '') !== getApiBaseUrl();
 
   const testUrl = async () => {
@@ -47,7 +49,7 @@ export default function SettingsPage() {
               <Seg<ThemePref> value={s.theme} onChange={(v) => s.set('theme', v)} options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'system', label: 'System' }]} />
             </div>
             <div className="set-row">
-              <div className="sr-text"><b>Map style</b><span>CARTO basemaps over OpenStreetMap data.</span></div>
+              <div className="sr-text"><b>Map style</b><span>Free OpenStreetMap tiles, no API key needed. Dark and Light are tinted to match the app; Streets is the standard OpenStreetMap look.</span></div>
               <Seg<MapStyle> value={s.mapStyle} onChange={(v) => s.set('mapStyle', v)} options={[{ value: 'auto', label: 'Match theme' }, { value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'streets', label: 'Streets' }]} />
             </div>
             <div className="set-row">
@@ -57,6 +59,16 @@ export default function SettingsPage() {
             <div className="set-row">
               <div className="sr-text"><b>Sidebar</b><span>Collapse to icons for more room (desktop).</span></div>
               <Seg value={s.sidebarCollapsed ? 'c' : 'e'} onChange={(v) => s.set('sidebarCollapsed', v === 'c')} options={[{ value: 'e', label: 'Expanded' }, { value: 'c', label: 'Collapsed' }]} />
+            </div>
+            <div className="field" style={{ marginTop: 14 }}>
+              <label htmlFor="tile-url">Custom map tiles (optional)</label>
+              <input id="tile-url" className="input mono" value={tileDraft} placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png" onChange={(e) => setTileDraft(e.target.value)} spellCheck={false} />
+              <div className="help">Leave empty to use OpenStreetMap. To use another provider, paste its XYZ tile URL with {'{z}'}, {'{x}'} and {'{y}'}; if it needs an API key, include the key in the URL as that provider describes.</div>
+              {tileDraft.trim() && !tileOk && <div className="help" style={{ color: 'var(--danger)' }}>The URL must start with http(s):// and contain {'{z}'}, {'{x}'} and {'{y}'}.</div>}
+              <div className="row" style={{ marginTop: 10 }}>
+                <button className="btn sm primary" onClick={() => s.set('tileUrl', tileDraft.trim())} disabled={!tileOk || tileDraft.trim() === s.tileUrl}>Use these tiles</button>
+                <button className="btn sm ghost" onClick={() => { setTileDraft(''); s.set('tileUrl', ''); }} disabled={!s.tileUrl && !tileDraft}><RotateCcw size={13} />Use OpenStreetMap</button>
+              </div>
             </div>
           </Card>
 
@@ -100,8 +112,8 @@ export default function SettingsPage() {
 
           <Card title="Reset" icon={<RotateCcw size={15} />}>
             <div className="row" style={{ justifyContent: 'space-between' }}>
-              <span className="help">Restore theme, map, motion and sidebar defaults.</span>
-              <button className="btn sm" onClick={s.reset}>Reset appearance</button>
+              <span className="help">Restore theme, map, motion, sidebar and map tile defaults.</span>
+              <button className="btn sm" onClick={() => { s.reset(); setTileDraft(''); }}>Reset appearance</button>
             </div>
             <div className="help" style={{ marginTop: 10 }}>TRIP.AI has no user accounts; settings live only in this browser.</div>
           </Card>

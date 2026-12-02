@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections import OrderedDict
 from datetime import date as _date
 
 import numpy as np
@@ -36,6 +37,13 @@ MAX_SNAP_M = 2500.0
 
 _lock = threading.Lock()
 _state: dict = {}
+# Predicted conditions per (date, weather). The Route Planner asks for /optimize
+# and /compare at the same time with the same date and weather, so the second
+# request (and any repeat) reuses the first one's ML predictions.
+_cond_cache: "OrderedDict[tuple[str, str], dict]" = OrderedDict()
+_cond_locks: dict[tuple[str, str], threading.Lock] = {}
+_cond_guard = threading.Lock()
+COND_CACHE_SIZE = 64
 
 
 class RoutingUnavailable(RuntimeError):
@@ -84,6 +92,28 @@ def graph_status() -> dict:
 
 
 def _conditions(points: list[dict], day: str, weather: str) -> tuple[dict, str]:
+    """Predicted conditions, shared between concurrent requests for the same date and weather."""
+    key = (day, weather)
+    with _cond_guard:
+        if key in _cond_cache:
+            _cond_cache.move_to_end(key)
+            return _cond_cache[key], "ml_prediction"
+        lock = _cond_locks.setdefault(key, threading.Lock())
+    with lock:
+        with _cond_guard:
+            if key in _cond_cache:
+                return _cond_cache[key], "ml_prediction"
+        out, source = _fetch_conditions(points, day, weather)
+        with _cond_guard:
+            _cond_locks.pop(key, None)
+            if source == "ml_prediction":  # never cache the fallback, so a restarted ML service is picked up
+                _cond_cache[key] = out
+                while len(_cond_cache) > COND_CACHE_SIZE:
+                    _cond_cache.popitem(last=False)
+    return out, source
+
+
+def _fetch_conditions(points: list[dict], day: str, weather: str) -> tuple[dict, str]:
     """Predicted (or historical) speed and congestion per dataset location."""
     items = [{"road": p["road"], "date": day, "weather": weather, "roadwork": "No"} for p in points]
     try:
