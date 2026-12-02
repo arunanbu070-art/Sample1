@@ -38,6 +38,23 @@ class PredictionInputError(ValueError):
     """Input is outside what the dataset / models support."""
 
 
+def _single_threaded(models: dict) -> None:
+    """Serve with n_jobs=1.
+
+    The forests are trained with n_jobs=-1, and scikit-learn keeps that setting
+    when they are loaded. For one-row predictions, starting a worker pool on
+    every call costs far more than the prediction itself (about 0.1 s per model
+    here, and more on Windows), which made route planning take many seconds.
+    """
+    for m in models.values():
+        pipe = m.get("pipeline") if isinstance(m, dict) else None
+        if pipe is None:
+            continue
+        for est in ([pipe] + [s for _, s in getattr(pipe, "steps", [])]):
+            if hasattr(est, "n_jobs"):
+                est.n_jobs = 1
+
+
 class TrafficPredictionModel:
     _instance = None
     _lock = threading.Lock()
@@ -56,6 +73,7 @@ class TrafficPredictionModel:
         try:
             bundle = joblib.load(WEIGHTS / "tripai_models.joblib")
             self.models = bundle["models"]
+            _single_threaded(self.models)
             self.data_start = bundle["data_start_date"]
             self.data_end = bundle["data_end_date"]
             self.trained_at = bundle["trained_at"]

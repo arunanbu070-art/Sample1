@@ -12,12 +12,18 @@ export interface MapPoint {
 }
 export interface MapLine { id: string; points: [number, number][]; color: string; weight?: number; dashed?: boolean; glow?: boolean; label?: ReactNode; opacity?: number; onClick?: () => void }
 
-const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
-const TILES = {
-  dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-  light: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-  streets: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-};
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+/**
+ * Standard OpenStreetMap tiles: free and key-less (CARTO's basemaps now need an
+ * API key). The dark and light looks are CSS filters on the tile layer, see
+ * `.tiles-dark` / `.tiles-light` in global.css. A custom tile URL from Settings
+ * overrides this.
+ */
+const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+function hostOf(url: string): string {
+  try { return new URL(url.replace(/\{s\}\./, '').replace(/\{[^}]*\}/g, '0')).host; } catch { return 'custom tile server'; }
+}
 
 function FitBounds({ points, lines, padding }: { points: MapPoint[]; lines: MapLine[]; padding: number | { tl: [number, number]; br: [number, number] } }) {
   const map = useMap();
@@ -52,21 +58,24 @@ function InvalidateOnResize() {
 }
 
 /**
- * Leaflet map of Bengaluru. OpenStreetMap data with CARTO basemaps that follow the theme
+ * Leaflet map of Bengaluru. OpenStreetMap tiles styled to follow the theme
  * (or the style chosen in Settings). Overlays (legend, labels) are passed as children.
  */
 export function BengaluruMap({ points = [], lines = [], onSelect, tall, fit = true, className = '', children, fitPadding = 40, flyTo, positionNote = true }: {
   points?: MapPoint[]; lines?: MapLine[]; onSelect?: (id: string) => void; tall?: boolean; fit?: boolean; className?: string;
   children?: ReactNode; fitPadding?: number | { tl: [number, number]; br: [number, number] }; flyTo?: [number, number] | null; positionNote?: boolean;
 }) {
-  const { mapStyle, resolvedTheme } = useSettings();
+  const { mapStyle, resolvedTheme, tileUrl } = useSettings();
   const style = mapStyle === 'auto' ? resolvedTheme : mapStyle;
+  const custom = tileUrl.trim();
+  const tileClass = custom || style === 'streets' ? 'tiles-plain' : `tiles-${style}`;
+  const attribution = custom ? `${OSM_ATTR} · Tiles: ${hostOf(custom)}` : OSM_ATTR;
   const accent = resolvedTheme === 'dark' ? '#22d3ee' : '#0891b2';
   const ring = resolvedTheme === 'dark' ? '#0d1119' : '#ffffff';
   return (
     <div className={`map ${tall ? 'tall' : ''} ${className}`}>
       <MapContainer center={BENGALURU_CENTER} zoom={12} style={{ height: '100%', width: '100%' }} scrollWheelZoom zoomControl={false}>
-        <TileLayer key={style} attribution={ATTR} url={TILES[style]} />
+        <TileLayer key={`${tileClass}|${custom}`} attribution={attribution} url={custom || OSM_TILES} maxZoom={19} className={tileClass} />
         <ZoomControl position="topright" />
         <InvalidateOnResize />
         {lines.map((l) => (

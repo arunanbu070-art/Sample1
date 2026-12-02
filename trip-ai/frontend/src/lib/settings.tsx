@@ -9,9 +9,11 @@ export interface Settings {
   mapStyle: MapStyle;
   motion: MotionPref;
   sidebarCollapsed: boolean;
+  /** Optional XYZ tile URL template that replaces the default OpenStreetMap tiles. Empty = default. */
+  tileUrl: string;
 }
 
-const DEFAULTS: Settings = { theme: 'dark', mapStyle: 'auto', motion: 'system', sidebarCollapsed: false };
+const DEFAULTS: Settings = { theme: 'dark', mapStyle: 'auto', motion: 'system', sidebarCollapsed: false, tileUrl: '' };
 const KEY = 'tripai.settings';
 
 function load(): Settings {
