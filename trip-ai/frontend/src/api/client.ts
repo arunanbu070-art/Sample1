@@ -13,7 +13,8 @@ let apiBase = readOverride() || DEFAULT_API_BASE_URL;
 export const apiClient = axios.create({
   baseURL: apiBase,
   headers: { 'Content-Type': 'application/json' },
-  timeout: 60000,
+  // Generous: on free hosting a sleeping backend can take about a minute to wake up.
+  timeout: 120000,
 });
 
 export function getApiBaseUrl(): string { return apiBase; }
