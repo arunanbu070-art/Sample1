@@ -1,0 +1,63 @@
+# Render Blueprint: puts TRIP.AI online on Render's free plan.
+# In Render: New > Blueprint > pick this repo > Apply. Three services are created:
+#   tripai-ml-bx4k   FastAPI ML service (models)      https://tripai-ml-bx4k.onrender.com
+#   tripai-api-bx4k  Flask backend (API + routing)    https://tripai-api-bx4k.onrender.com
+#   tripai-bengaluru the website (static React build) https://tripai-bengaluru.onrender.com
+# Free web services sleep after 15 minutes without visits; the first visit after
+# that takes about a minute while they wake up.
+# If Render had to change a service's address (name already taken), update
+# ML_SERVICE_URL and VITE_API_BASE_URL below (or in the dashboard) to match.
+
+services:
+  - type: web
+    name: tripai-ml-bx4k
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: trip-ai
+    buildCommand: pip install -r ml_service/requirements.txt
+    startCommand: cd ml_service && uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: ALLOW_TRAINING_ENDPOINT
+        value: "false"
+
+  - type: web
+    name: tripai-api-bx4k
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: trip-ai
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && gunicorn -w 1 --threads 4 --timeout 180 -b 0.0.0.0:$PORT run:app
+    healthCheckPath: /api/ping
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: FLASK_ENV
+        value: prod
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ML_SERVICE_URL
+        value: https://tripai-ml-bx4k.onrender.com
+      # A sleeping ML service needs about a minute to wake up.
+      - key: ML_TIMEOUT_SECONDS
+        value: "90"
+      - key: WAKE_ML_ON_START
+        value: "true"
+
+  - type: web
+    name: tripai-bengaluru
+    runtime: static
+    rootDir: trip-ai/frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://tripai-api-bx4k.onrender.com/api
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

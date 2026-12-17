@@ -1,4 +1,8 @@
 import logging
+import os
+import threading
+
+import requests
 
 from flask import Flask, jsonify
 from flask_cors import CORS
@@ -6,6 +10,18 @@ from flask_cors import CORS
 from app.config import config_by_name
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+
+
+def _wake_ml_service(url: str) -> None:
+    """On free hosting the ML service sleeps when idle. Ping it in the background
+    as soon as the backend starts, so both wake up together."""
+    def ping():
+        try:
+            requests.get(f"{url}/health", timeout=120)
+        except requests.RequestException as exc:
+            logging.getLogger(__name__).warning("Could not wake the ML service: %s", exc)
+
+    threading.Thread(target=ping, daemon=True).start()
 
 
 def create_app(config_name: str = "dev") -> Flask:
@@ -25,6 +41,14 @@ def create_app(config_name: str = "dev") -> Flask:
     app.register_blueprint(traffic_bp, url_prefix="/api/traffic")
     app.register_blueprint(prediction_bp, url_prefix="/api")
     app.register_blueprint(signals_bp, url_prefix="/api/signals")
+
+    @app.get("/api/ping")
+    def ping():
+        """Cheap liveness check for the host (does not call the ML service)."""
+        return jsonify({"status": "ok"})
+
+    if os.getenv("WAKE_ML_ON_START", "false").lower() == "true":
+        _wake_ml_service(app.config["ML_SERVICE_URL"])
 
     @app.get("/api/health")
     def health():
